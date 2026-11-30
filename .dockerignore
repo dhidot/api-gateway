@@ -6,6 +6,8 @@
 !src/
 !src/main/
 !src/main/**
+# Jar built by the CI workflow for Dockerfile.ci.
+!target/app.jar
 
 **/.DS_Store
 **/*.zip
