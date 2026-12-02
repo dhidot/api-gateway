@@ -70,6 +70,22 @@ spring:
 
             # Career service (P5). Access token verified by the gateway
             # first (SecurityConfig, chain 1), then again by the service.
+            # CMS. The gateway requires a valid access token; Auth checks
+            # the ADMIN role and permissions in its database.
+            - id: auth-admin
+              uri: ${AUTH_SERVICE_URL:http://127.0.0.1:8081}
+              predicates:
+                - Path=/api/admin/**
+                - Method=GET,POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@adminUserKeyResolver}"
+                    bucket4j-rate-limiter.capacity: ${ADMIN_RATE_CAPACITY:120}
+                    bucket4j-rate-limiter.refillTokens: ${ADMIN_REFILL_TOKENS:120}
+                    bucket4j-rate-limiter.refillPeriod: 1m
+                    bucket4j-rate-limiter.requestedTokens: 1
+
             - id: career-service
               uri: ${CAREER_SERVICE_URL:http://127.0.0.1:8083}
               predicates:

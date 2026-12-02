@@ -31,9 +31,10 @@ import java.time.Clock;
  * Two separate filter chains:
  *
  * <ol>
- *   <li><b>/api/career/**</b>: the gateway verifies the access token itself
- *       (RS256 via Auth's JWKS, iss/aud/type/sub, revocation list) before
- *       forwarding. ADR 0001, stage E.</li>
+ *   <li><b>/api/career/** and /api/admin/**</b>: the gateway verifies the
+ *       access token itself (RS256 via Auth's JWKS, iss/aud/type/sub,
+ *       revocation list) before forwarding. ADR 0001, stage E. Tokens carry
+ *       no role, so Auth enforces ADMIN for /api/admin/**.</li>
  *   <li><b>Everything else</b>: unchanged. /api/auth/** is passed through
  *       and Auth Service decides. Bearer tokens are deliberately NOT
  *       inspected here: legacy HMAC tokens (valid on Auth until the
@@ -57,7 +58,7 @@ public class SecurityConfig {
             ReactiveJwtDecoder accessTokenDecoder
     ) {
         return http
-                .securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/career/**"))
+                .securityMatcher(ServerWebExchangeMatchers.pathMatchers("/api/career/**", "/api/admin/**"))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)

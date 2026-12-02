@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
@@ -52,6 +53,7 @@ public class RateLimitConfig {
      * bucket and a single client could lock everyone out of login.
      */
     @Bean
+    @Primary
     KeyResolver authClientKeyResolver() {
         return exchange -> {
             Object client = exchange.getAttributes()
@@ -64,5 +66,16 @@ public class RateLimitConfig {
                     exchange.getRequest().getPath().value() + "|" + client
             );
         };
+    }
+
+    /**
+     * One bucket per signed-in user for the whole CMS API. The path is left
+     * out because it contains user ids: a key per path would give every
+     * target user a fresh bucket.
+     */
+    @Bean
+    KeyResolver adminUserKeyResolver() {
+        return exchange -> exchange.getPrincipal()
+                .map(principal -> "admin|" + principal.getName());
     }
 }
