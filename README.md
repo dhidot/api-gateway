@@ -1,9 +1,9 @@
 # CareerTrack API Gateway
 
-Spring Cloud Gateway (WebFlux) in front of the CareerTrack services. It forwards `/api/auth/**` unchanged to Auth Service, **verifies access tokens and the revocation list for `/api/career/**`** before forwarding to career-service, applies per-client rate limits, and adds a correlation ID.
+Spring Cloud Gateway (WebFlux) in front of the CareerTrack services. It forwards `/api/auth/**` unchanged to Auth Service, **verifies access tokens and the revocation list for `/api/career/**` and `/api/admin/**`** before forwarding, applies per-client rate limits, and adds a correlation ID.
 
 - Java 21, Spring Boot 4.0.7, Spring Cloud 2025.1.3 (Gateway 5.0.3), Maven
-- No database. JWT verification only on protected routes (`/api/career/**`).
+- No database. JWT verification only on protected routes (`/api/career/**`, `/api/admin/**`).
 - Production path: Browser → Next.js BFF (Vercel) → Caddy (EC2, TLS) → Gateway `:8080` → Auth `:8081`
 
 ## Routes
@@ -13,6 +13,7 @@ Spring Cloud Gateway (WebFlux) in front of the CareerTrack services. It forwards
 | `auth-login` | `POST /api/auth/login` | `AUTH_LOGIN_RATE_CAPACITY`, default 10 |
 | `auth-register` | `POST /api/auth/register` | `AUTH_REGISTER_RATE_CAPACITY`, default 5 |
 | `auth-refresh` | `POST /api/auth/refresh` | `AUTH_REFRESH_RATE_CAPACITY`, default 30 |
+| `auth-admin` | `GET`, `POST /api/admin/**` | 120 per signed-in user (access token required, see below) |
 | `auth-service` | `/api/auth/**` (everything else) | none |
 | `career-service` | `/api/career/**` | none (access token required, see below) |
 
@@ -30,7 +31,7 @@ When Auth Service cannot be used, the gateway answers itself with a small JSON b
 
 Responses that Auth Service returns itself, including its own `500`/`503`, are passed through unchanged. Internal host names and ports are never included in the body. See `UpstreamErrorHandler`.
 
-## Protected routes: `/api/career/**` (ADR 0001, stage E)
+## Protected routes: `/api/career/**` and `/api/admin/**` (ADR 0001, stage E)
 
 A separate security filter chain verifies the access token **before** the request is forwarded:
 
@@ -42,7 +43,9 @@ A separate security filter chain verifies the access token **before** the reques
 
 The revocation list is polled from Auth (`GET /internal/revocations`, header `X-Internal-Api-Key`) every 5 s and kept in memory (`RevocationPoller`, `RevocationList`). If a poll fails the last snapshot stays in use. Without `REVOCATIONS_INTERNAL_API_KEY` polling is disabled and a warning is logged at startup.
 
-`/api/auth/**` is in the **other** chain and is never token-checked by the gateway: legacy HMAC tokens must keep reaching Auth during the transition, and Auth decides itself.
+`/api/auth/**` is in the **other** chain and is never token-checked by the gateway: Auth decides itself.
+
+Tokens carry no role, so the gateway does not know who is an administrator. **Auth enforces the `ADMIN` role and two-factor login for `/api/admin/**`.**
 
 **career-service must only be reachable through the gateway.** It verifies signatures and claims on its own, but the revocation list is enforced here.
 
@@ -102,7 +105,3 @@ Covers routing and status/header pass-through, protected career routes (valid/in
 ## CI/CD
 
 `.github/workflows/gateway-image.yml`: tests on pull requests; on push to `main` (or **Run workflow** on `main`) it also publishes a `linux/amd64` image to GHCR tagged with the commit SHA and `production`. The EC2 host polls the `production` tag with a systemd timer and rolls back if health checks fail.
-
-## Not done yet
-
-- Routes for the planned Application Service
