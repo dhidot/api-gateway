@@ -15,7 +15,7 @@ Spring Cloud Gateway (WebFlux) in front of the CareerTrack services. It forwards
 | `auth-refresh` | `POST /api/auth/refresh` | `AUTH_REFRESH_RATE_CAPACITY`, default 30 |
 | `auth-admin` | `GET`, `POST /api/admin/**` | 120 per signed-in user (access token required, see below) |
 | `auth-service` | `/api/auth/**` (everything else) | none |
-| `career-service` | `/api/career/**` | none (access token required, see below) |
+| `career-service` | `/api/career/**` | `CAREER_RATE_CAPACITY` per signed-in user, default 300 (access token required, see below) |
 
 Over the limit the gateway returns `429`. Other namespaces are denied by default; `/actuator/health` and `/actuator/info` are open for probes.
 
