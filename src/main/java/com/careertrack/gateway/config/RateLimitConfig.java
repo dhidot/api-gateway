@@ -3,8 +3,8 @@ package com.careertrack.gateway.config;
 /*
 @Author Didot
 Created on 13/10/2026
-@Last Modified on 27/11/2026
-Version 1.1
+@Last Modified on 05/12/2026
+Version 1.2
 */
 
 import com.careertrack.gateway.filter.ClientAddressFilter;
@@ -77,5 +77,16 @@ public class RateLimitConfig {
     KeyResolver adminUserKeyResolver() {
         return exchange -> exchange.getPrincipal()
                 .map(principal -> "admin|" + principal.getName());
+    }
+
+    /**
+     * One bucket per signed-in user for the whole career API, for the same
+     * reason as {@link #adminUserKeyResolver()}: paths contain ids. The token
+     * is verified before this runs, so the name is the user's UUID.
+     */
+    @Bean
+    KeyResolver careerUserKeyResolver() {
+        return exchange -> exchange.getPrincipal()
+                .map(principal -> "career|" + principal.getName());
     }
 }
