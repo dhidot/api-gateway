@@ -62,6 +62,23 @@ spring:
                     bucket4j-rate-limiter.refillPeriod: 1m
                     bucket4j-rate-limiter.requestedTokens: 1
 
+            # Forgot / reset password rate limiting. Auth also allows only
+            # 3 reset emails per address per hour.
+            - id: auth-password-reset
+              order: -7
+              uri: ${AUTH_SERVICE_URL:http://127.0.0.1:8081}
+              predicates:
+                - Path=/api/auth/forgot-password,/api/auth/reset-password
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authClientKeyResolver}"
+                    bucket4j-rate-limiter.capacity: ${AUTH_PASSWORD_RESET_RATE_CAPACITY:5}
+                    bucket4j-rate-limiter.refillTokens: ${AUTH_PASSWORD_RESET_REFILL_TOKENS:5}
+                    bucket4j-rate-limiter.refillPeriod: 1m
+                    bucket4j-rate-limiter.requestedTokens: 1
+
             # Existing fallback route
             - id: auth-service
               uri: ${AUTH_SERVICE_URL:http://127.0.0.1:8081}
