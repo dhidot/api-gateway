@@ -13,6 +13,7 @@ Spring Cloud Gateway (WebFlux) in front of the CareerTrack services. It forwards
 | `auth-login` | `POST /api/auth/login` | `AUTH_LOGIN_RATE_CAPACITY`, default 10 |
 | `auth-register` | `POST /api/auth/register` | `AUTH_REGISTER_RATE_CAPACITY`, default 5 |
 | `auth-refresh` | `POST /api/auth/refresh` | `AUTH_REFRESH_RATE_CAPACITY`, default 30 |
+| `auth-password-reset` | `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | `AUTH_PASSWORD_RESET_RATE_CAPACITY`, default 5 (each path counted separately) |
 | `auth-admin` | `GET`, `POST /api/admin/**` | 120 per signed-in user (access token required, see below) |
 | `auth-service` | `/api/auth/**` (everything else) | none |
 | `career-service` | `/api/career/**` | `CAREER_RATE_CAPACITY` per signed-in user, default 300 (access token required, see below) |
