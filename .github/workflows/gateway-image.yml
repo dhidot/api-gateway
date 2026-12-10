@@ -38,6 +38,9 @@ jobs:
   publish:
     needs: test
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    # Waits for "Approve and deploy" from a reviewer of the production environment.
+    environment:
+      name: production
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
@@ -46,6 +49,17 @@ jobs:
       packages: write
 
     steps:
+      # Approval can come hours later, and "Re-run" can start an old run.
+      # Only the newest commit on main may become production.
+      - name: Only publish the newest commit on main
+        run: |
+          newest="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::error::This run is for ${GITHUB_SHA::7}, but main is now at ${newest::7}. Not publishing, so production cannot go back to an older version. Run the workflow on the newest commit instead."
+            exit 1
+          fi
+          echo "Commit ${GITHUB_SHA::7} is the newest on main."
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
